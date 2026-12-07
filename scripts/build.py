@@ -44,6 +44,9 @@ PRODUCTS = [
     {
         "slug": "bark-mulch",
         "img": "bark-mulch",
+        "image_overrides": {"hero": "bark-mulch-fine-context", "card": "bark-mulch-fine-context", "detail": "bark-mulch-fine-detail"},
+        "image_alt": "Fine-grade shredded bark mulch",
+        "image_caption": "Illustrative images of fine-grade bark mulch.",
         "name": "Premium Bark Mulch",
         "short": "Bark Mulch",
         "tagline": "Professional landscaping materials for every project",
@@ -257,10 +260,14 @@ def picture(img, alt, eager=False, sizes="100vw", cls=""):
             f'sizes="{sizes}" alt="{escape(alt)}" {load}>')
 
 
+def product_image(p, role):
+    return p.get("image_overrides", {}).get(role, p["img"] + "-" + role)
+
+
 def product_card(p, i, small=False):
     h = "h3"
     return f"""<a class="p-card" href="/{p['slug']}" data-reveal style="--d:{(i % 2) * .08 if not small else i * .08:.2f}s">
-      <div class="p-media">{picture(p['img'] + '-card', p['name'], sizes='(max-width: 900px) 100vw, 50vw')}<span class="tag">{i + 1:02d}</span></div>
+      <div class="p-media">{picture(product_image(p, 'card'), p.get('image_alt', p['name']), sizes='(max-width: 900px) 100vw, 50vw')}<span class="tag">{i + 1:02d}</span></div>
       <div class="p-body">
         <h3 class="{h}">{p['name']}</h3>
         {'' if small else f"<p>{p['card']}</p>"}
@@ -317,7 +324,7 @@ def contact_section():
 
 def home():
     slides = "".join(
-        f'<div class="hero-slide{" is-active" if i == 0 else ""}">{picture(p["img"] + "-hero", p["name"], eager=(i == 0))}</div>'
+        f'<div class="hero-slide{" is-active" if i == 0 else ""}">{picture(product_image(p, "hero"), p.get("image_alt", p["name"]), eager=(i == 0))}</div>'
         for i, p in enumerate(PRODUCTS))
     rail = "".join(
         f'<li{" class=\"is-active\"" if i == 0 else ""}><button type="button" aria-label="Show {p["name"]}">'
@@ -330,7 +337,7 @@ def home():
     marquee = "".join(f"<span>{s}</span>" for s in sectors) * 2
     return head("Riverstick Industries | Premium Industrial Materials | Cork, Ireland",
                 "Premium bark mulch, rubber matting, horse walker matting and rubber bricks. Quality Irish industrial materials since 1968, with expert support and fast delivery across Cork.",
-                "/", preload="bark-mulch-hero") + header("home") + f"""
+                "/", preload=product_image(PRODUCTS[0], "hero")) + header("home") + f"""
 <main id="main">
 <section class="hero" data-carousel aria-roledescription="carousel" aria-label="Our products">
   <div class="hero-slides">{slides}</div>
@@ -416,18 +423,20 @@ def product_page(idx):
     others = "\n    ".join(product_card(o, j, small=True).replace(f'<span class="tag">{j + 1:02d}</span>', f'<span class="tag">{PRODUCTS.index(o) + 1:02d}</span>')
                            for j, o in enumerate([x for x in PRODUCTS if x is not p]))
     eyebrow = p.get("eyebrow", p["name"])
+    image_alt = p.get("image_alt", p["name"])
+    image_caption = f'\n    <p class="map-note">{escape(p["image_caption"])}</p>' if p.get("image_caption") else ""
     crumbs_ld = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
         {"@type": "ListItem", "position": 1, "name": "Home", "item": SITE + "/"},
         {"@type": "ListItem", "position": 2, "name": "Products", "item": SITE + "/#products"},
         {"@type": "ListItem", "position": 3, "name": p["name"], "item": f"{SITE}/{p['slug']}"}]}
     product_ld = {"@context": "https://schema.org", "@type": "Product", "name": p["name"], "description": p["meta"],
-                  "image": f"{SITE}/images/{p['img']}-hero-1600.webp", "brand": {"@type": "Brand", "name": "Riverstick Industries"},
+                  "image": f"{SITE}/images/{product_image(p, 'hero')}-1600.webp", "brand": {"@type": "Brand", "name": "Riverstick Industries"},
                   "manufacturer": {"@id": SITE + "/#business"}}
     title = f"{p['name']} | Riverstick Industries, Cork"
-    return head(title, p["meta"], f"/{p['slug']}", preload=p["img"] + "-hero", extra_ld=[crumbs_ld, product_ld]) + header("products") + f"""
+    return head(title, p["meta"], f"/{p['slug']}", preload=product_image(p, "hero"), extra_ld=[crumbs_ld, product_ld]) + header("products") + f"""
 <main id="main">
 <section class="p-hero">
-  {picture(p['img'] + '-hero', p['name'], eager=True)}
+  {picture(product_image(p, 'hero'), image_alt, eager=True)}
   <div class="wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a>{icon('chev')}<a href="/#products">Products</a>{icon('chev')}<span aria-current="page">{p['short']}</span></nav>
     <div class="hero-copy">
@@ -456,9 +465,9 @@ def product_page(idx):
     </div>
     <div class="detail-grid">{details}</div>
     <div class="gallery" data-reveal>
-      <figure>{picture(p['img'] + '-card', p['name'] + ' in use', sizes='(max-width: 900px) 100vw, 60vw')}</figure>
-      <figure>{picture(p['img'] + '-detail', p['name'] + ' close up', sizes='(max-width: 900px) 100vw, 40vw')}</figure>
-    </div>
+      <figure>{picture(product_image(p, 'card'), image_alt + ' in use', sizes='(max-width: 900px) 100vw, 60vw')}</figure>
+      <figure>{picture(product_image(p, 'detail'), image_alt + ' close up', sizes='(max-width: 900px) 100vw, 40vw')}</figure>
+    </div>{image_caption}
   </div>
 </section>
 
